@@ -1,8 +1,8 @@
 **Submission Header:** Problem 1: High-Precision Bond Pricing Engine
 **Candidate Name:** Saumyarup Guha
 **Institution & Roll Identifier:** Vellore Institute of Technology | 23BDS1128
-**GitHub Repository Link:** [URL]
-**Target Commit Hash:** [SHA]
+**GitHub Repository Link:** https://github.com/SaumyarupGuha/-Bond-Pricing-Engine
+**Target Commit Hash:** fc002a8968b0fc171afdbc082c719ced2315d7cb
 
 ## 1. Problem Definition
 Turn term sheets and market quotes into prices and risk for a large universe: exact under real conventions, bit-reproducible, fast enough to reprice every tick, and rejecting bad data with a reason instead of crashing. Investor demand for new issues is modelled too.
