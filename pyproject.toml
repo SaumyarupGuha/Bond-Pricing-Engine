@@ -1,0 +1,35 @@
+[project]
+name = "bondengine"
+version = "1.0.0"
+description = "Deterministic, high-throughput fixed-income pricing engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.5",
+    "numba==0.68.1",
+    "fastapi==0.165.1",
+    "uvicorn==0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "hypothesis==6.170.28",
+    "QuantLib==1.44",
+    "httpx2==2.18.0",
+]
+
+[project.scripts]
+bondengine = "bondengine.cli:main"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error"]  # any warning (deprecation, numeric) fails the suite
+markers = [
+    "slow: longer end-to-end tests",
+]

@@ -1,0 +1,7 @@
+{
+  "name": "IN",
+  "description": "Illustrative Indian settlement calendar: Sat/Sun weekends plus the three fixed-date national holidays (Republic Day, Independence Day, Gandhi Jayanti). Moveable festival holidays vary by year and must be supplied from the official exchange/RBI list via 'holidays' before production use.",
+  "weekend": [5, 6],
+  "fixed_annual": ["01-26", "08-15", "10-02"],
+  "holidays": []
+}
