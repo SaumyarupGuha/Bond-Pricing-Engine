@@ -8,3 +8,4 @@ out/
 dist/
 build/
 .numba_cache/
+docs/

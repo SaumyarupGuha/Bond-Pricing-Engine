@@ -185,4 +185,3 @@ Hypothesis runs derandomized by default (reproducible CI). Run `HYPOTHESIS_PROFI
 ## Documents
 
 - [SUBMISSION.md](SUBMISSION.md): the technical write-up.
-- [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md): plain-language walkthrough of the concepts, design decisions and likely questions.
