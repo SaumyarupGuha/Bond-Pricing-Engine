@@ -25,12 +25,12 @@ A desk supplies bonds, quotes and curves as CSV, then runs `bondengine price`:
 
 ## 4. System Architecture & Technical Approach
 **Formulation:**
-- Price: `P = Î£ cf_k (1+y/f)^(âˆ’t_k)` over unadjusted coupon dates.
-- Discount exponents: `t_1` = unexpired fraction of the current period (E âˆ’ A), then +1 per period, or `fÂ·yf(stub)` for a stub.
+- Price: `P = Σ cf_k (1+y/f)^(−t_k)` over unadjusted coupon dates.
+- Discount exponents: `t_1` = unexpired fraction of the current period (E − A), then +1 per period, or `f·yf(stub)` for a stub.
 - ACT/ACT-ICMA measures stubs against notional reference periods.
 - Ex-coupon accrued is negative.
 - Curves: log-linear discount factors, bootstrapped with Brent's method.
-- Demand: `ln Q = ln A âˆ’ Îµ ln P` by OLS with HC1 robust errors.
+- Demand: `ln Q = ln A − ε ln P` by OLS with HC1 robust errors.
 
 **Data structures and algorithms:**
 - **CSR cash-flow store** (offsets plus flat `t`/`cf`/`tau` arrays): contiguous, cache-friendly, no Python objects in the hot path.
@@ -38,7 +38,7 @@ A desk supplies bonds, quotes and curves as CSV, then runs `bondengine price`:
 - **Safeguarded Newton** yield solver: analytic derivative, a bracket that always contains the root, bisection fallback. Price is monotone and convex in yield, so it converges in at most 7 iterations.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-**Property-tested invariants** (9 also re-checked on every production run): dirty = clean + accrued; price strictly decreasing and convex in yield; par at the coupon yield; yieldâ†”price round trip; Î£ discounted cash flows = dirty price; accrued within Â±coupon; contiguous schedules conserving principal; 0 < Macaulay duration â‰¤ maturity; analytic risk = finite differences; YTW â‰¤ YTM; Z-spread recovery; the auction never over-allots; rows in = priced + rejected.
+**Property-tested invariants** (9 also re-checked on every production run): dirty = clean + accrued; price strictly decreasing and convex in yield; par at the coupon yield; yield↔price round trip; Σ discounted cash flows = dirty price; accrued within ±coupon; contiguous schedules conserving principal; 0 < Macaulay duration ≤ maturity; analytic risk = finite differences; YTW ≤ YTM; Z-spread recovery; the auction never over-allots; rows in = priced + rejected.
 
 **Parity:** schedules, coupons, accrued, price, yield and all day counts match QuantLib 1.44.
 
@@ -46,7 +46,7 @@ A desk supplies bonds, quotes and curves as CSV, then runs `bondengine price`:
 
 **Concurrency:** a single writer publishes immutable results by atomic reference swap; readers never see a half-written result.
 
-**Edge and adversarial cases:** leap days, month ends, settlement on coupon/ex-dates, one day to maturity, 40-year monthly bonds, zero coupons, yields from âˆ’90% to +2500%. Fuzzed CSV/JSON/API inputs, NaN/inf, binary files: no crash, no dropped row, no HTTP 500.
+**Edge and adversarial cases:** leap days, month ends, settlement on coupon/ex-dates, one day to maturity, 40-year monthly bonds, zero coupons, yields from −90% to +2500%. Fuzzed CSV/JSON/API inputs, NaN/inf, binary files: no crash, no dropped row, no HTTP 500.
 
 ## 6. Empirical Benchmarks
 **Environment:** i5-12450H (12 threads), Docker 29.7.2 Linux container, Python 3.12.16, Numba 0.68.1. Universe: 250,000 bonds, 13.9M cash flows; best of 5 runs.
@@ -56,11 +56,11 @@ A desk supplies bonds, quotes and curves as CSV, then runs `bondengine price`:
 | Pure Python | 0.09 M |
 | NumPy | 0.95 M |
 | Numba, 1 thread | 2.6 M |
-| Numba, 12 threads | **13.3 M** (~150Ã—) |
+| Numba, 12 threads | **13.3 M** (~150×) |
 
 - Yield solve: 1.6 M bonds/s.
-- Latency p50/p99: price 0.94/3.1 Âµs; yield solve 2.8/22 Âµs.
-- Hidden-truth recovery (5,000 synthetic bonds): Z-spread error â‰¤0.00045 bp.
+- Latency p50/p99: price 0.94/3.1 µs; yield solve 2.8/22 µs.
+- Hidden-truth recovery (5,000 synthetic bonds): Z-spread error ≤0.00045 bp.
 - Elasticity CI coverage: 94.7% (nominal 95%).
 
 ## 7. Trade-Off Analysis & Scalability Limits
@@ -69,7 +69,7 @@ A desk supplies bonds, quotes and curves as CSV, then runs `bondengine price`:
 - Bit-determinism forgoes `fastmath` reordering.
 - QuantLib parity holds within a documented domain (unadjusted discounting).
 
-**Bottlenecks at 10Ã— scale (2.5M bonds):**
+**Bottlenecks at 10× scale (2.5M bonds):**
 1. **Compile** (Python, ~1.7k bonds/s, ~24 min cold). Remedy: process pool sharded by bond, persisted memory-mapped store, recompile only on settlement roll.
 2. **Snapshot diff**: O(all quotes) per tick (~7 ms at 5k bonds). Remedy: event-sourced quotes with a per-bond dirty set.
 3. **Memory bandwidth**: efficiency cores add little. Remedy: shard by curve across processes or machines.
@@ -77,4 +77,4 @@ A desk supplies bonds, quotes and curves as CSV, then runs `bondengine price`:
 ## 8. AI Assistance Audit Log
 **Tools:** Claude Code (Claude Opus) for code, tests and docs; every change gated by tests and QuantLib parity.
 
-**Flawed AI output, diagnosed and fixed:** **30/360 discounting:** the AI took the first discount exponent from days(settlement, next coupon). 30/360 is not additive (Feb-28â†’Mar-31 = 33 days, Mar-31â†’Apr-30 = 30, Feb-28â†’Apr-30 = 62), so accrued + remaining â‰  one period. QuantLib parity caught the yield mismatch; fix: remaining = E âˆ’ A.
+**Flawed AI output, diagnosed and fixed:** **30/360 discounting:** the AI took the first discount exponent from days(settlement, next coupon). 30/360 is not additive (Feb-28→Mar-31 = 33 days, Mar-31→Apr-30 = 30, Feb-28→Apr-30 = 62), so accrued + remaining ≠ one period. QuantLib parity caught the yield mismatch; fix: remaining = E − A.
